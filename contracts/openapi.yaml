@@ -331,9 +331,63 @@ components:
           additionalProperties:
             type: string
         payload:
-          type: object
-          additionalProperties: true
+          $ref: "#/components/schemas/VoiceSynthesizedPayload"
         createdAt:
+          type: string
+          format: date-time
+    VoiceSynthesizedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - jobId
+        - modelId
+        - modelRevision
+        - license
+        - locale
+        - voiceId
+        - sampleRate
+        - durationSec
+        - sha256
+        - wavPath
+        - localOnly
+        - synthesizedAt
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        modelId:
+          type: string
+          minLength: 1
+        modelRevision:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        license:
+          type: string
+          const: Apache-2.0
+        locale:
+          type: string
+          enum: [tr, en]
+        voiceId:
+          type: string
+          minLength: 1
+        sampleRate:
+          type: integer
+          const: 48000
+        durationSec:
+          type: number
+          minimum: 0
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        wavPath:
+          type: string
+          minLength: 1
+        localOnly:
+          type: boolean
+          const: true
+        mandateId:
+          type: string
+        synthesizedAt:
           type: string
           format: date-time
     OutboxListResponse:

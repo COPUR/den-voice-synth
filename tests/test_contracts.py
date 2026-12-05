@@ -15,6 +15,9 @@ def test_contracts_manifest_and_readme_provenance() -> None:
     openapi = yaml.safe_load(openapi_raw)
     assert openapi["openapi"] == "3.1.0"
     assert openapi["jsonSchemaDialect"] == "https://json-schema.org/draft/2020-12/schema"
+    outbox_payload_ref = openapi["components"]["schemas"]["OutboxRecord"]["properties"]["payload"]
+    assert outbox_payload_ref == {"$ref": "#/components/schemas/VoiceSynthesizedPayload"}
+    assert openapi["components"]["schemas"]["VoiceSynthesizedPayload"]["additionalProperties"] is False
 
     asyncapi = yaml.safe_load((REPO_ROOT / "contracts" / "asyncapi.yaml").read_text(encoding="utf-8"))
     assert asyncapi["asyncapi"] == "3.0.0"

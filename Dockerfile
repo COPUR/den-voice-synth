@@ -21,7 +21,10 @@ COPY contracts ./contracts
 COPY api-manifest.yaml ./
 
 RUN pip install --no-cache-dir uv==0.12.19 \
-    && uv pip install --system --no-cache . \
+    && uv export --frozen --no-dev --no-emit-project -o /tmp/requirements.txt \
+    && uv pip install --system --no-cache --require-hashes -r /tmp/requirements.txt \
+    && uv pip install --system --no-cache --no-deps . \
+    && rm -f /tmp/requirements.txt \
     && mkdir -p /app/.runtime/outputs \
     && chown -R appuser:appgroup /app
 
