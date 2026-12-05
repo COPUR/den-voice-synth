@@ -43,3 +43,6 @@ packages = ["src/den_voice_synth"]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 addopts = "--cov=src/den_voice_synth --cov-report=term-missing"
+markers = [
+  "integration: real local Kizagan-TTS model synthesis smoke test",
+]
