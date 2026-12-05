@@ -1,0 +1,28 @@
+apiVersion: asp.copur.dev/v1
+kind: ApiManifest
+metadata:
+  name: den-voice-synth
+  boundedContext: DEN
+  domainCode: t65u
+  card: DEN-65
+  ownerRole: den-owner
+  registeredExternally: false
+spec:
+  lifecycle: alpha
+  localOnly: true
+  model:
+    id: AlicanKiraz0/Kizagan-TTS-v1.0
+    baseModel: openbmb/VoxCPM2
+    license: Apache-2.0
+    revision: a22aac87ee3d84c3757f06efec5cfa08f426e02b
+  contracts:
+    openapi: contracts/openapi.yaml
+    asyncapi: contracts/asyncapi.yaml
+  events:
+    publishes:
+      - topic: den.media.voice.synthesized.v1
+        spec: contracts/asyncapi.yaml#/channels/voiceSynthesized
+  security:
+    authScheme: bearerAuth
+    idempotencyHeader: Idempotency-Key
+    traceHeader: traceparent
