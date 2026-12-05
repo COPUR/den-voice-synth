@@ -1,0 +1,31 @@
+# Model weights, audio outputs & local caches (NEVER commit model weights or WAV outputs)
+*.safetensors
+*.pth
+*.pt
+*.bin
+*.onnx
+*.wav
+*.mp3
+*.flac
+models/
+outputs/
+.cache/
+.runtime/
+
+# Python / uv / test artifacts
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+dist/
+build/
+
+# Secrets & OS
+.env
+.env.*
+!.env.example
+.DS_Store
