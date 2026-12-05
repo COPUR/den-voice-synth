@@ -1,0 +1,401 @@
+openapi: 3.1.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+info:
+  title: DEN Voice Synth API (Kizagan-TTS v1.0)
+  version: 0.1.0
+  description: >-
+    Self-hosted local TTS & voice synthesis service inside the DEN bounded context
+    powered by AlicanKiraz0/Kizagan-TTS-v1.0 (Apache-2.0, base openbmb/VoxCPM2).
+    Zero external cloud TTS calls.
+servers:
+  - url: http://127.0.0.1:8090
+    description: Local self-hosted FastAPI runtime
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Service liveness and local model readiness
+      security: []
+      responses:
+        "200":
+          description: Service health status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /:
+    get:
+      summary: Local Web UI for EN/TR speech synthesis and WAV playback/download
+      security: []
+      responses:
+        "200":
+          description: Interactive local HTML UI
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/v1/tts/models:
+    get:
+      summary: List pinned local voice synthesis model and available reference voices
+      responses:
+        "200":
+          description: Pinned model metadata and local voice presets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelCatalogResponse"
+        "401":
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/tts/synthesize:
+    post:
+      summary: Synthesize 48 kHz mono WAV audio locally using Kizagan-TTS v1.0
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: traceparent
+          in: header
+          required: false
+          schema:
+            type: string
+            pattern: "^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$"
+        - name: X-Agent-Mandate-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SynthesizeRequest"
+      responses:
+        "201":
+          description: Audio synthesized locally and outbox CloudEvent recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SynthesizeResponse"
+        "200":
+          description: Idempotent replay of an earlier identical synthesis request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SynthesizeResponse"
+        "400":
+          description: Invalid payload or missing Idempotency-Key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Reference path outside allowed local reference directories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Idempotency-Key reused with a different payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/tts/jobs/{jobId}/audio.wav:
+    get:
+      summary: Download synthesized 48 kHz mono WAV artifact for a job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mono PCM/float WAV stream
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Synthesis job audio not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/tts/outbox:
+    get:
+      summary: List persisted CloudEvents outbox envelopes
+      responses:
+        "200":
+          description: Outbox envelope list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutboxListResponse"
+        "401":
+          description: Missing or invalid bearer token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque-operator-token
+  schemas:
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [detail, code]
+      properties:
+        detail:
+          type: string
+        code:
+          type: string
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, modelId, modelRevision, license, modelReady, localOnly]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+        modelId:
+          type: string
+        modelRevision:
+          type: string
+        license:
+          type: string
+        modelReady:
+          type: boolean
+        localOnly:
+          type: boolean
+    VoicePreset:
+      type: object
+      additionalProperties: false
+      required: [id, label, locale, referenceWav]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        locale:
+          type: string
+          enum: [tr, en]
+        referenceWav:
+          type: ["string", "null"]
+    ModelCatalogResponse:
+      type: object
+      additionalProperties: false
+      required: [modelId, baseModel, revision, license, sampleRate, presets]
+      properties:
+        modelId:
+          type: string
+        baseModel:
+          type: string
+        revision:
+          type: string
+        license:
+          type: string
+        sampleRate:
+          type: integer
+        presets:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoicePreset"
+    SynthesizeRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        locale:
+          type: string
+          enum: [tr, en]
+          default: tr
+        voiceId:
+          type: string
+          default: kizagan-quickstart
+        referenceWav:
+          type: ["string", "null"]
+        cfg:
+          type: number
+          minimum: 0.5
+          maximum: 5.0
+          default: 2.0
+        steps:
+          type: integer
+          minimum: 4
+          maximum: 64
+          default: 16
+        seed:
+          type: integer
+          minimum: 0
+          default: 42
+        includeWavBase64:
+          type: boolean
+          default: false
+    SynthesizeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - jobId
+        - status
+        - modelId
+        - modelRevision
+        - license
+        - locale
+        - voiceId
+        - sampleRate
+        - durationSec
+        - sha256
+        - wavUrl
+        - traceparent
+        - idempotentReplay
+        - outboxEventId
+      properties:
+        jobId:
+          type: string
+        status:
+          type: string
+          enum: [completed]
+        modelId:
+          type: string
+        modelRevision:
+          type: string
+        license:
+          type: string
+        locale:
+          type: string
+          enum: [tr, en]
+        voiceId:
+          type: string
+        sampleRate:
+          type: integer
+        durationSec:
+          type: number
+        sha256:
+          type: string
+        wavUrl:
+          type: string
+        wavBase64:
+          type: ["string", "null"]
+        traceparent:
+          type: string
+        idempotentReplay:
+          type: boolean
+        outboxEventId:
+          type: string
+    OutboxRecord:
+      type: object
+      additionalProperties: false
+      required: [id, topic, headers, payload, createdAt]
+      properties:
+        id:
+          type: string
+        topic:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        payload:
+          $ref: "#/components/schemas/VoiceSynthesizedPayload"
+        createdAt:
+          type: string
+          format: date-time
+    VoiceSynthesizedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - jobId
+        - modelId
+        - modelRevision
+        - license
+        - locale
+        - voiceId
+        - sampleRate
+        - durationSec
+        - sha256
+        - wavPath
+        - localOnly
+        - synthesizedAt
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        modelId:
+          type: string
+          minLength: 1
+        modelRevision:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        license:
+          type: string
+          const: Apache-2.0
+        locale:
+          type: string
+          enum: [tr, en]
+        voiceId:
+          type: string
+          minLength: 1
+        sampleRate:
+          type: integer
+          const: 48000
+        durationSec:
+          type: number
+          minimum: 0
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        wavPath:
+          type: string
+          minLength: 1
+        localOnly:
+          type: boolean
+          const: true
+        mandateId:
+          type: string
+        synthesizedAt:
+          type: string
+          format: date-time
+    OutboxListResponse:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutboxRecord"

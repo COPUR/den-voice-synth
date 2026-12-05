@@ -29,3 +29,8 @@ build/
 .env.*
 !.env.example
 .DS_Store
+
+# Cross-stack build artifact hygiene
+*.class
+**/bin/main/
+node_modules/

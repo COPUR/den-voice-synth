@@ -1,0 +1,118 @@
+asyncapi: 3.0.0
+id: urn:copur:den:voice-synth
+info:
+  title: DEN Voice Synth Events
+  version: 0.1.0
+  description: >-
+    Transactional outbox CloudEvents 1.0 contract for self-hosted local
+    Kizagan-TTS voice synthesis (DEN-65).
+defaultContentType: application/json
+channels:
+  voiceSynthesized:
+    address: den.media.voice.synthesized.v1
+    messages:
+      VoiceSynthesizedEvent:
+        $ref: "#/components/messages/VoiceSynthesizedEvent"
+operations:
+  publishVoiceSynthesized:
+    action: send
+    channel:
+      $ref: "#/channels/voiceSynthesized"
+    messages:
+      - $ref: "#/channels/voiceSynthesized/messages/VoiceSynthesizedEvent"
+components:
+  schemas:
+    CloudEventHeaders:
+      type: object
+      additionalProperties: false
+      required:
+        - ce_id
+        - ce_type
+        - ce_specversion
+        - ce_source
+        - ce_time
+        - traceparent
+      properties:
+        ce_id:
+          type: string
+          minLength: 1
+        ce_type:
+          type: string
+          const: den.media.voice.synthesized.v1
+        ce_specversion:
+          type: string
+          const: "1.0"
+        ce_source:
+          type: string
+          const: /den-voice-synth/local-tts
+        ce_time:
+          type: string
+          format: date-time
+        traceparent:
+          type: string
+          pattern: "^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$"
+        X-Agent-Mandate-ID:
+          type: string
+    VoiceSynthesizedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - jobId
+        - modelId
+        - modelRevision
+        - license
+        - locale
+        - voiceId
+        - sampleRate
+        - durationSec
+        - sha256
+        - wavPath
+        - localOnly
+        - synthesizedAt
+      properties:
+        jobId:
+          type: string
+          minLength: 1
+        modelId:
+          type: string
+          minLength: 1
+        modelRevision:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        license:
+          type: string
+          const: Apache-2.0
+        locale:
+          type: string
+          enum: [tr, en]
+        voiceId:
+          type: string
+          minLength: 1
+        sampleRate:
+          type: integer
+          const: 48000
+        durationSec:
+          type: number
+          minimum: 0
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+        wavPath:
+          type: string
+          minLength: 1
+        localOnly:
+          type: boolean
+          const: true
+        mandateId:
+          type: string
+        synthesizedAt:
+          type: string
+          format: date-time
+  messages:
+    VoiceSynthesizedEvent:
+      name: VoiceSynthesizedEvent
+      contentType: application/json
+      headers:
+        $ref: "#/components/schemas/CloudEventHeaders"
+      payload:
+        $ref: "#/components/schemas/VoiceSynthesizedPayload"
