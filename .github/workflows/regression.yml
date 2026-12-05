@@ -53,9 +53,9 @@ jobs:
                           t["name"] = "@" + t["name"]
           json.dump(data, open("reports/cucumber-scored.json", "w", encoding="utf-8"), indent=2)
           PY
-          python3 tests/features/tools/score.py --features tests/features --gates tests/features/gates.json --md reports/score.md --json reports/score.json reports/cucumber-scored.json
+          python3 tests/features/tools/score.py --features tests/features --gates tests/features/gates.json --by-phase --md reports/score.md --json reports/score.json reports/cucumber-scored.json
           {
-            echo "### DEN Acceptance & Shippability Score (den-voice-synth)"
+            echo "### DEN Acceptance & Shippability Score (den-voice-synth, Gherkin v1.1 + ADM)"
             echo ""
             cat reports/score.md
           } >> "$GITHUB_STEP_SUMMARY"

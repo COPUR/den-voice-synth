@@ -21,7 +21,7 @@ from den_voice_synth.ports import SynthesisArtifact
 TRACEPARENT_RE = re.compile(r"^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$")
 TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
 MANDATE_ID = "mandate-den-84-tts"
-FEATURE_PATH = Path(__file__).resolve().parent / "features" / "den" / "03_weekly_evening_news_video.feature"
+FEATURES_DEN_DIR = Path(__file__).resolve().parent / "features" / "den"
 
 
 class OfflineStubVoiceEngine:
@@ -120,10 +120,15 @@ def bdd_ctx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> VoiceVideoContex
     return ctx
 
 
-scenarios(str(FEATURE_PATH))
+scenarios(
+    str(FEATURES_DEN_DIR / "03_weekly_evening_news_video.feature"),
+    str(FEATURES_DEN_DIR / "adm" / "01_adm_b_c_business_and_information.feature"),
+    str(FEATURES_DEN_DIR / "adm" / "02_adm_d_e_g_technology_local_first_governance.feature"),
+)
 
 
-@given(parsers.parse('the "{family}" acceptance stack is running in Testcontainers'))
+@given(parsers.parse('the "{family}" acceptance stack is running'))
+@given(parsers.parse('the "{family}" acceptance stack is running in Testcontainers'))  # legacy v1.0 alias
 def acceptance_stack_running(bdd_ctx: VoiceVideoContext, family: str) -> None:
     assert family == "DEN"
     health = bdd_ctx.client.get("/health")
@@ -155,7 +160,8 @@ def week_stories_tagged(bdd_ctx: VoiceVideoContext, count: int, tag: str) -> Non
     bdd_ctx.stories_with_tag[tag] = count
 
 
-@when("the weekly video script is generated from this week's newsletter")
+@given("the weekly video script has been generated from this week's newsletter")
+@when("the weekly video script is generated from this week's newsletter")  # legacy v1.0 alias
 def generate_weekly_script(bdd_ctx: VoiceVideoContext) -> None:
     def gateway_handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/v1/editorial/summarize":
@@ -182,6 +188,7 @@ def generate_weekly_script(bdd_ctx: VoiceVideoContext) -> None:
         bdd_ctx.script_summary = resp.json()["summary"]
 
 
+@given("the anchor voice has been synthesised locally for the script")
 @when("the anchor voice is synthesised locally for the script")
 def synthesize_anchor_voice_locally(bdd_ctx: VoiceVideoContext) -> None:
     text = bdd_ctx.script_summary or "Merhaba, haftalik elektrikli arac video bulteni basliyor."
@@ -239,7 +246,8 @@ def run_weekly_content_plan(bdd_ctx: VoiceVideoContext) -> None:
     bdd_ctx.scheduled_videos = ["global"] if tr_count == 0 else ["global", "tr"]
 
 
-@then(parsers.parse('an event "{topic}" is published'))
+@then(parsers.parse('an event "{topic}" is emitted'))
+@then(parsers.parse('an event "{topic}" is published'))  # legacy v1.0 alias
 def assert_event_published(bdd_ctx: VoiceVideoContext, topic: str) -> None:
     event = bdd_ctx.outbox_events.get(topic)
     assert event is not None, f"Missing expected CloudEvent '{topic}'"
@@ -259,7 +267,14 @@ def assert_video_duration(bdd_ctx: VoiceVideoContext, min_min: int, max_min: int
     assert min_min <= minutes <= max_min
 
 
-@then("no outbound call to an external TTS service is made")
+@then(parsers.parse('no external "{service}" service is called'))
+def assert_no_external_service(bdd_ctx: VoiceVideoContext, service: str) -> None:
+    assert service
+    assert bdd_ctx.external_tts_urls == []
+    assert bdd_ctx.engine.calls >= 1
+
+
+@then("no outbound call to an external TTS service is made")  # legacy v1.0 alias
 def assert_no_external_tts(bdd_ctx: VoiceVideoContext) -> None:
     assert bdd_ctx.external_tts_urls == []
     assert bdd_ctx.engine.calls >= 1
@@ -268,3 +283,46 @@ def assert_no_external_tts(bdd_ctx: VoiceVideoContext) -> None:
 @then("only the global EV video is scheduled")
 def assert_only_global_scheduled(bdd_ctx: VoiceVideoContext) -> None:
     assert bdd_ctx.scheduled_videos == ["global"]
+
+
+# MVP-frozen ADM Iteration 1 and @gap step stubs (skipped cleanly in pytest_bdd_before_scenario)
+@given(parsers.parse('channel "{channel}" is in mode "{mode}"'))
+@given("X posts have been prepared for every newsletter item")
+@given(parsers.parse('main video "{video_id}" with {segments:d} news segments has been rendered'))
+@given(parsers.parse('sources "{sources}" are registered with test content'))
+@given(parsers.parse('subscribers "{subscribers}" have confirmed double opt-in'))
+@given(parsers.parse('a {minutes:d}-minute script with a synthesised voice track is ready'))
+@given("the local renderer fails every attempt")
+@given(parsers.parse('publication "{pub_id}" exists on platforms "{platforms}" in dry-run'))
+@given(parsers.parse('platform "{platform}" allows {rpm:d} requests per minute'))
+def _frozen_adm_given() -> None:
+    pytest.skip("MVP Iteration 1 freeze / @gap")
+
+
+@when(parsers.parse("the owner approves item {idx:d} for publishing"))
+@when(parsers.parse('Shorts are cut from main video "{video_id}"'))
+@when(parsers.parse('the collection pipeline runs for topic "{topic}" and locale "{locale}"'))
+@when("the approved edition is dispatched to confirmed subscribers")
+@when("the editor opens the EV News dashboard")
+@when(parsers.parse('engagement is collected for publication "{pub_id}"'))
+@when(parsers.parse('the owner switches channel "{channel}" to "{mode}"'))
+def _frozen_adm_when() -> None:
+    pytest.skip("MVP Iteration 1 freeze / @gap")
+
+
+@then(parsers.parse('an audit record is written for decision "{decision}"'))
+@then(parsers.parse('nothing is posted to channel "{channel}"'))
+@then("every Short carries the source attribution of its story")
+@then(parsers.parse('every emitted event carries the CloudEvents attributes "{attrs}"'))
+@then(parsers.parse('personal data "{kind}" is masked in logs and events'))
+@then(parsers.parse('the dashboard shows the status of stages "{stages}"'))
+@then(parsers.parse("rendering finishes on the local machine in under {minutes:d} minutes"))
+@then("the synthesised audio records the model revision it was produced with")
+@then("the render job is retried and then dead-lettered")
+@then(parsers.parse('no event "{topic}" is emitted'))
+@then(parsers.parse('no more than {rpm:d} requests per minute are sent to platform "{platform}"'))
+@then(parsers.parse('repository "{repo}" publishes an API contract for "{prefix}"'))
+@then(parsers.parse('no call leaves the "{family}" product family'))
+@then(parsers.parse('channel "{channel}" is in mode "{mode}"'))
+def _frozen_adm_then() -> None:
+    pytest.skip("MVP Iteration 1 freeze / @gap")
