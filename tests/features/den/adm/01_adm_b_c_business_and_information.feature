@@ -1,6 +1,6 @@
 # TOGAF ADM iteration 1: Phase B (approval roles and editorial rules) and Phase C (data and events) for the EV News MVP.
 # Repos: COPUR/daily-ev-news-agent (/api/newsletter/.../approval, xApproval/), COPUR/den-media-renderer, COPUR/den-mail-dispatcher
-# Gate: DEN-62 (dry-run on every channel until Ali connects accounts). Topics: news.raw.ingested, dedup.run.completed
+# Gate: DEN-62 (dry-run on every channel until the owner connects accounts). Topics: news.raw.ingested, dedup.run.completed
 @mvp @den @DEN-S2
 Feature: DEN ADM layer rules for approval, attribution and subscriber data
   As the EV News editor
@@ -40,6 +40,6 @@ Feature: DEN ADM layer rules for approval, attribution and subscriber data
 
   @adm-a @p1 @e2e @mvp-v0.3 @UC-NEWS-18 @gap
   Scenario: The editor sees the week's production status on the dashboard
-    # Stakeholder concern: editor visibility (Ali t89u: dashboard per product). GAP: no DEN dashboard API yet
+    # Stakeholder concern: editor visibility (the owner t89u: dashboard per product). GAP: no DEN dashboard API yet
     When the editor opens the EV News dashboard
     Then the dashboard shows the status of stages "collect,newsletter,video,shorts"

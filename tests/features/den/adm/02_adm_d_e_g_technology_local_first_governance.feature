@@ -1,5 +1,5 @@
 # TOGAF ADM iteration 1: Phase D (local runtime NFRs), Phase E (build-not-buy decision trigger), Phase G (contract compliance).
-# Local-first rule (Ali, 5 Dec): local Kizagan TTS and local video; a paid service is allowed only if this Mac cannot render a 5-minute video in under one hour.
+# Local-first rule (the owner, 5 Dec): local Kizagan TTS and local video; a paid service is allowed only if this Mac cannot render a 5-minute video in under one hour.
 # Repos: COPUR/den-voice-synth (PR #1), COPUR/den-media-renderer (POST /api/v1/renders), COPUR/den-engagement-analytics
 # Queues: render jobs with retries and DLQ; Redis rate-limit buckets per platform API (business-choreography/den.md)
 @mvp @den @DEN-S3
@@ -14,7 +14,7 @@ Feature: DEN ADM local runtime objectives, build-not-buy trigger and contract co
 
   @adm-e @p0 @regression @mvp-v0.2 @UC-NEWS-13
   Scenario: A 5-minute video renders locally in under one hour
-    # Phase E trigger: if this fails on the reference Mac, the cheapest suitable paid renderer may be evaluated (Ali's rule)
+    # Phase E trigger: if this fails on the reference Mac, the cheapest suitable paid renderer may be evaluated (the owner's rule)
     Given a 5-minute script with a synthesised voice track is ready
     When the video is rendered with segments and lower-thirds
     Then rendering finishes on the local machine in under 60 minutes
@@ -52,7 +52,7 @@ Feature: DEN ADM local runtime objectives, build-not-buy trigger and contract co
 
   @adm-h @p1 @regression @mvp-v0.3 @UC-NEWS-22
   Scenario: Switching a channel live is an audited owner decision
-    # Test stack only. Real accounts stay dry-run until Ali connects them (DEN-62)
+    # Test stack only. Real accounts stay dry-run until the owner connects them (DEN-62)
     When the owner switches channel "youtube" to "live"
     Then an audit record is written for decision "SWITCH_LIVE"
     And channel "youtube" is in mode "live"
